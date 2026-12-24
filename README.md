@@ -82,6 +82,8 @@ Activer ensuite le DAG `fuel_prices_france_olap_pipeline` dans l'interface.
 **Tout arrêter :** `docker compose --profile airflow down`, avec `-v` pour supprimer aussi les données.
 
 > Cette configuration est prévue pour un usage local : les ports ne sont ouverts que sur `127.0.0.1`.
+>
+> L'image officielle `minio/minio` n'étant plus publiée, Docker Compose utilise [Silo](https://github.com/pgsty/silo), un fork communautaire de MinIO compatible avec la même API S3.
 
 ## Démarrage sur Onyxia
 
