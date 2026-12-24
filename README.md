@@ -58,7 +58,7 @@ curl localhost:8000/health
 | Service | Adresse | Identifiants |
 |---|---|---|
 | API et documentation Swagger | http://localhost:8000/docs | aucun |
-| Console MinIO (Bronze, Silver, Gold) | http://localhost:9001 | ceux du fichier `.env` |
+| Console Silo, stockage S3 (Bronze, Silver, Gold) | http://localhost:9001 | ceux du fichier `.env` |
 | Airflow (optionnel) | http://localhost:8080 | utilisateur `admin`, mot de passe dans les logs |
 
 **Rejouer le flux temps réel**
@@ -83,7 +83,7 @@ Activer ensuite le DAG `fuel_prices_france_olap_pipeline` dans l'interface.
 
 > Cette configuration est prévue pour un usage local : les ports ne sont ouverts que sur `127.0.0.1`.
 >
-> L'image officielle `minio/minio` n'étant plus publiée, Docker Compose utilise [Silo](https://github.com/pgsty/silo), un fork communautaire de MinIO compatible avec la même API S3.
+> L'image officielle `minio/minio` n'étant plus publiée, Docker Compose utilise [Silo](https://github.com/pgsty/silo), un fork communautaire de MinIO compatible avec la même API S3. Sur Onyxia, le stockage S3 est fourni par MinIO.
 
 ## Démarrage sur Onyxia
 
@@ -156,7 +156,7 @@ Le champ `source` indique si la réponse vient de MongoDB ou du cache. Lors d'un
 
 | Étape | Ce qui se passe | Code |
 |---|---|---|
-| **Bronze** | L'export Parquet officiel est copié tel quel dans MinIO, avec un horodatage | [`bronze.py`](src/carburants/bronze.py) |
+| **Bronze** | L'export Parquet officiel est copié tel quel dans le stockage S3, avec un horodatage | [`bronze.py`](src/carburants/bronze.py) |
 | **Silver** | Les types et les coordonnées GPS sont corrigés, les prix douteux sont écartés | [`transform.py`](src/carburants/transform.py) |
 | **Gold** | Les prix sont agrégés par département et par type de route | [`transform.py`](src/carburants/transform.py) |
 | **Service** | Chaque station devient un document MongoDB avec sa position GeoJSON | [`serving.py`](src/carburants/serving.py) |
@@ -172,7 +172,7 @@ Le champ `source` indique si la réponse vient de MongoDB ou du cache. Lors d'un
 
 **Pourquoi ces outils ?**
 
-- **MinIO et Parquet** gardent l'historique brut et séparent le stockage du calcul.
+- **Le stockage S3 et Parquet** gardent l'historique brut et séparent le stockage du calcul.
 - **MongoDB** stocke des stations de structure variable, et son index `2dsphere` répond aux recherches par distance.
 - **Redis** absorbe les requêtes répétées, avec une durée de vie de 60 secondes.
 - **Kafka** découple la collecte des mises à jour.
