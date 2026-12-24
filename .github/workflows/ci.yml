@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -q
+
+  docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - name: Chaîne batch et API
+        run: docker compose up -d --build
+      - name: Requêtes API
+        run: |
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS localhost:8000/health
+          curl -fsS "localhost:8000/stations/cheapest?dept=75" | grep MISS
+          curl -fsS "localhost:8000/stations/cheapest?dept=75" | grep HIT
+          curl -fsS "localhost:8000/stations/nearby" | grep station_id
+      - name: Streaming Kafka
+        run: |
+          docker compose run --rm producer
+          for i in $(seq 30); do docker compose logs consumer | grep -q "mise à jour" && exit 0; sleep 2; done
+          exit 1
+      - name: DAG Airflow
+        run: |
+          docker compose build airflow
+          docker compose run --rm airflow bash -c "airflow db migrate && airflow dags test fuel_prices_france_olap_pipeline"
+      - if: always()
+        run: docker compose ps -a; docker compose logs --tail 80 pipeline consumer
